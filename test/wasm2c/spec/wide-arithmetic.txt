@@ -1,0 +1,6 @@
+;;; TOOL: run-spec-wasm2c
+;;; STDIN_FILE: test/spec-new/wide-arithmetic.wast
+;;; ARGS*: --enable-wide-arithmetic
+(;; STDOUT ;;;
+99/99 tests passed.
+;;; STDOUT ;;)

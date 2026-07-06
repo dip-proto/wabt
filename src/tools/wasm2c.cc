@@ -62,7 +62,8 @@ static const std::string supported_features[] = {
     "exceptions",        "memory64",
     "extended-const",    "simd",
     "threads",           "tail-call",
-    "custom-page-sizes", "compact-imports"};
+    "custom-page-sizes", "compact-imports",
+    "wide-arithmetic"};
 
 static bool IsFeatureSupported(const std::string& feature) {
   return std::find(std::begin(supported_features), std::end(supported_features),

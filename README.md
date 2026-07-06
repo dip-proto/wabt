@@ -64,7 +64,7 @@ Wabt has been compiled to JavaScript via emscripten. Some of the functionality i
 | [custom-page-sizes][] | `--enable-custom-page-sizes`|   | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [compact-imports][]   | `--enable-compact-imports`  |   | ✓ |   | ✓ |   |   |
 | [function-references][] | `--enable-function-references` |   | ✓ | ✓ | ✓ | ✓ |   |
-| [wide-arithmetic][]   | `--enable-wide-arithmetic`  |   | ✓ | ✓ | ✓ |   |   |
+| [wide-arithmetic][]   | `--enable-wide-arithmetic`  |   | ✓ | ✓ | ✓ |   | ✓ |
 
 [exception handling]: https://github.com/WebAssembly/exception-handling
 [mutable globals]: https://github.com/WebAssembly/mutable-global

@@ -466,7 +466,9 @@ class CWriter {
                             AssignOp = AssignOp::Allowed);
   void WritePrefixBinaryExpr(Opcode, const char* op);
   void WriteSignedBinaryExpr(Opcode, const char* op);
+  void WriteWideMultiplyExpr(Opcode, const char* op);
   void Write(const BinaryExpr&);
+  void Write(const QuaternaryExpr&);
   void Write(const CompareExpr&);
   void Write(const ConvertExpr&);
   void Write(const LoadExpr&);
@@ -4331,11 +4333,14 @@ void CWriter::Write(const ExprList& exprs) {
         return;
       }
 
+      case ExprType::Quaternary:
+        Write(*cast<QuaternaryExpr>(&expr));
+        break;
+
       case ExprType::AtomicWait:
       case ExprType::AtomicNotify:
       case ExprType::CallRef:
       case ExprType::ReturnCallRef:
-      case ExprType::Quaternary:
         UNIMPLEMENTED("...");
         break;
     }
@@ -4381,6 +4386,18 @@ void CWriter::WriteSignedBinaryExpr(Opcode opcode, const char* op) {
         Newline());
   DropTypes(2);
   PushType(result_type);
+}
+
+// mul_wide hands back the two halves of the 128-bit product, low then high, in
+// the same slots the operands came from.
+// So the macro reads both operands before it writes either half.
+void CWriter::WriteWideMultiplyExpr(Opcode opcode, const char* op) {
+  Type result_type = opcode.GetResultType();
+  Write(op, "(", StackVar(1, result_type), ", ", StackVar(0, result_type), ", ",
+        StackVar(1), ", ", StackVar(0), ");", Newline());
+  DropTypes(2);
+  PushType(result_type);
+  PushType(opcode.GetResultType2());
 }
 
 void CWriter::Write(const BinaryExpr& expr) {
@@ -4844,6 +4861,14 @@ void CWriter::Write(const BinaryExpr& expr) {
 
     case Opcode::V128Xor:
       WritePrefixBinaryExpr(expr.opcode, "simde_wasm_v128_xor");
+      break;
+
+    case Opcode::I64MulWideS:
+      WriteWideMultiplyExpr(expr.opcode, "I64_MUL_WIDE_S");
+      break;
+
+    case Opcode::I64MulWideU:
+      WriteWideMultiplyExpr(expr.opcode, "I64_MUL_WIDE_U");
       break;
 
     default:
@@ -5724,6 +5749,31 @@ void CWriter::Write(const TernaryExpr& expr) {
     default:
       WABT_UNREACHABLE;
   }
+}
+
+// On the stack the operands run deepest-to-top as a_lo, a_hi, b_lo, b_hi.
+// The result's low and high halves come back in a_lo's and a_hi's slots.
+// So the macro reads every operand before writing either result.
+void CWriter::Write(const QuaternaryExpr& expr) {
+  const char* op;
+  switch (expr.opcode) {
+    case Opcode::I64Add128:
+      op = "I64_ADD128";
+      break;
+    case Opcode::I64Sub128:
+      op = "I64_SUB128";
+      break;
+    default:
+      WABT_UNREACHABLE;
+  }
+
+  Type result_type = expr.opcode.GetResultType();
+  Write(op, "(", StackVar(3, result_type), ", ", StackVar(2, result_type), ", ",
+        StackVar(3), ", ", StackVar(2), ", ", StackVar(1), ", ", StackVar(0),
+        ");", Newline());
+  DropTypes(4);
+  PushType(result_type);
+  PushType(expr.opcode.GetResultType2());
 }
 
 void CWriter::Write(const SimdLaneOpExpr& expr) {
