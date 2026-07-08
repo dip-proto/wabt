@@ -697,29 +697,59 @@ R"w2c_template(// an input and an output.
 )w2c_template"
 R"w2c_template(#if defined(__SIZEOF_INT128__)
 )w2c_template"
-R"w2c_template(#define I64_ADDSUB128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi, op)      \
+R"w2c_template(#define I64_ADD128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi)                \
 )w2c_template"
-R"w2c_template(  do {                                                                 \
+R"w2c_template(  do {                                                                    \
 )w2c_template"
-R"w2c_template(    __uint128_t wasm_a = ((__uint128_t)(u64)(a_hi) << 64) | (u64)(a_lo); \
+R"w2c_template(    unsigned long long wasm_carry;                                        \
 )w2c_template"
-R"w2c_template(    __uint128_t wasm_b = ((__uint128_t)(u64)(b_hi) << 64) | (u64)(b_lo); \
+R"w2c_template(    unsigned long long wasm_lo =                                          \
 )w2c_template"
-R"w2c_template(    __uint128_t wasm_r = wasm_a op wasm_b;                            \
+R"w2c_template(        __builtin_addcll((unsigned long long)(u64)(a_lo),                 \
 )w2c_template"
-R"w2c_template(    (res_lo) = (u64)wasm_r;                                           \
+R"w2c_template(                         (unsigned long long)(u64)(b_lo), 0, &wasm_carry); \
 )w2c_template"
-R"w2c_template(    (res_hi) = (u64)(wasm_r >> 64);                                   \
+R"w2c_template(    unsigned long long wasm_hi =                                          \
+)w2c_template"
+R"w2c_template(        __builtin_addcll((unsigned long long)(u64)(a_hi),                 \
+)w2c_template"
+R"w2c_template(                         (unsigned long long)(u64)(b_hi), wasm_carry,     \
+)w2c_template"
+R"w2c_template(                         &wasm_carry);                                    \
+)w2c_template"
+R"w2c_template(    (res_lo) = (u64)wasm_lo;                                              \
+)w2c_template"
+R"w2c_template(    (res_hi) = (u64)wasm_hi;                                              \
 )w2c_template"
 R"w2c_template(  } while (0)
 )w2c_template"
-R"w2c_template(#define I64_ADD128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi) \
+R"w2c_template(#define I64_SUB128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi)                \
 )w2c_template"
-R"w2c_template(  I64_ADDSUB128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi, +)
+R"w2c_template(  do {                                                                    \
 )w2c_template"
-R"w2c_template(#define I64_SUB128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi) \
+R"w2c_template(    unsigned long long wasm_borrow;                                       \
 )w2c_template"
-R"w2c_template(  I64_ADDSUB128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi, -)
+R"w2c_template(    unsigned long long wasm_lo =                                          \
+)w2c_template"
+R"w2c_template(        __builtin_subcll((unsigned long long)(u64)(a_lo),                 \
+)w2c_template"
+R"w2c_template(                         (unsigned long long)(u64)(b_lo), 0,              \
+)w2c_template"
+R"w2c_template(                         &wasm_borrow);                                   \
+)w2c_template"
+R"w2c_template(    unsigned long long wasm_hi =                                          \
+)w2c_template"
+R"w2c_template(        __builtin_subcll((unsigned long long)(u64)(a_hi),                 \
+)w2c_template"
+R"w2c_template(                         (unsigned long long)(u64)(b_hi), wasm_borrow,    \
+)w2c_template"
+R"w2c_template(                         &wasm_borrow);                                   \
+)w2c_template"
+R"w2c_template(    (res_lo) = (u64)wasm_lo;                                              \
+)w2c_template"
+R"w2c_template(    (res_hi) = (u64)wasm_hi;                                              \
+)w2c_template"
+R"w2c_template(  } while (0)
 )w2c_template"
 R"w2c_template(#define I64_MUL_WIDE_S(res_lo, res_hi, a, b)                          \
 )w2c_template"

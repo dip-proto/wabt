@@ -372,18 +372,33 @@ POPCOUNT_DEFINE_PORTABLE(I64_POPCNT, u64)
 // It reads every operand first, so the caller can pass the same variable as both
 // an input and an output.
 #if defined(__SIZEOF_INT128__)
-#define I64_ADDSUB128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi, op)      \
-  do {                                                                 \
-    __uint128_t wasm_a = ((__uint128_t)(u64)(a_hi) << 64) | (u64)(a_lo); \
-    __uint128_t wasm_b = ((__uint128_t)(u64)(b_hi) << 64) | (u64)(b_lo); \
-    __uint128_t wasm_r = wasm_a op wasm_b;                            \
-    (res_lo) = (u64)wasm_r;                                           \
-    (res_hi) = (u64)(wasm_r >> 64);                                   \
+#define I64_ADD128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi)                \
+  do {                                                                    \
+    unsigned long long wasm_carry;                                        \
+    unsigned long long wasm_lo =                                          \
+        __builtin_addcll((unsigned long long)(u64)(a_lo),                 \
+                         (unsigned long long)(u64)(b_lo), 0, &wasm_carry); \
+    unsigned long long wasm_hi =                                          \
+        __builtin_addcll((unsigned long long)(u64)(a_hi),                 \
+                         (unsigned long long)(u64)(b_hi), wasm_carry,     \
+                         &wasm_carry);                                    \
+    (res_lo) = (u64)wasm_lo;                                              \
+    (res_hi) = (u64)wasm_hi;                                              \
   } while (0)
-#define I64_ADD128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi) \
-  I64_ADDSUB128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi, +)
-#define I64_SUB128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi) \
-  I64_ADDSUB128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi, -)
+#define I64_SUB128(res_lo, res_hi, a_lo, a_hi, b_lo, b_hi)                \
+  do {                                                                    \
+    unsigned long long wasm_borrow;                                       \
+    unsigned long long wasm_lo =                                          \
+        __builtin_subcll((unsigned long long)(u64)(a_lo),                 \
+                         (unsigned long long)(u64)(b_lo), 0,              \
+                         &wasm_borrow);                                   \
+    unsigned long long wasm_hi =                                          \
+        __builtin_subcll((unsigned long long)(u64)(a_hi),                 \
+                         (unsigned long long)(u64)(b_hi), wasm_borrow,    \
+                         &wasm_borrow);                                   \
+    (res_lo) = (u64)wasm_lo;                                              \
+    (res_hi) = (u64)wasm_hi;                                              \
+  } while (0)
 #define I64_MUL_WIDE_S(res_lo, res_hi, a, b)                          \
   do {                                                                \
     __int128_t wasm_r = (__int128_t)(s64)(a) * (__int128_t)(s64)(b);  \
